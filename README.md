@@ -44,10 +44,13 @@ A beautifully crafted, authentic, web-based **Classic Turkish Okey & 101 Yüzbir
 
 ## 🚀 Getting Started / Nasıl Başlatılır?
 
-### Option 1: Direct in Browser
+### Option 1: Play Online (Canlı Oyna)
+👉 **[https://ysfsturan.github.io/Classic_Okey/](https://ysfsturan.github.io/Classic_Okey/)**
+
+### Option 2: Direct in Browser
 Double-click [`index.html`](index.html) to play immediately in any web browser.
 
-### Option 2: Local HTTP Server
+### Option 3: Local HTTP Server
 ```bash
 python -m http.server 8080
 ```

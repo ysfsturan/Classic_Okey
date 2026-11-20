@@ -8,7 +8,6 @@ class OkeyUI {
         this.initIstakaSlots();
     }
 
-    // Istaka yuvalarını DOM üzerinde oluştur
     initIstakaSlots() {
         const topRow = document.getElementById('istakaRowTop');
         const bottomRow = document.getElementById('istakaRowBottom');
@@ -31,7 +30,6 @@ class OkeyUI {
         }
     }
 
-    // Yuvaları doğrudan belirlenmiş 28 slotluk diziyle güncelle
     setSlots(slots) {
         this.istakaSlots = [...slots];
         this.renderIstaka();
@@ -40,7 +38,6 @@ class OkeyUI {
     // Oyuncunun taşlarını ıstakaya senkronize et
     syncHandToIstaka(tiles, engine = null) {
         if (engine) {
-            // Otomatik olarak boşluklu seri dizilimiyle başlat
             const slots = engine.arrangeByRuns(tiles);
             this.setSlots(slots);
         } else {
@@ -52,14 +49,18 @@ class OkeyUI {
         }
     }
 
-    // Tek bir Okey taşı DOM öğesi oluştur
-    createTileElement(tile) {
+    createTileElement(tile, options = {}) {
         const el = document.createElement('div');
         el.className = `okey-tile tile-${tile.color}`;
         el.setAttribute('data-tile-id', tile.id);
 
+        if (options.draggable) {
+            el.setAttribute('draggable', 'true');
+        }
+
         if (tile.isFake) {
             el.classList.add('tile-fake');
+            el.title = `Sahte Okey (${COLOR_NAMES_TR[tile.color] || ''} ${tile.value})`;
             el.innerHTML = `
                 <div class="tile-fake-crest">⭐</div>
                 <div class="tile-number">${tile.value}</div>
@@ -72,19 +73,18 @@ class OkeyUI {
             `;
         }
 
-        // Gerçek Okey Rozeti
         if (tile.isOkey) {
+            el.classList.add('tile-is-okey');
             const badge = document.createElement('div');
             badge.className = 'okey-badge';
             badge.innerHTML = '👑';
-            badge.title = 'OKEY';
+            badge.title = 'Gerçek OKEY (Joker)';
             el.appendChild(badge);
         }
 
         return el;
     }
 
-    // Istakayı ekrana çiz
     renderIstaka() {
         for (let i = 0; i < 28; i++) {
             const slotEl = document.querySelector(`.istaka-slot[data-slot-idx="${i}"]`);
@@ -94,7 +94,8 @@ class OkeyUI {
             const tile = this.istakaSlots[i];
 
             if (tile) {
-                const tileEl = this.createTileElement(tile);
+                const tileEl = this.createTileElement(tile, { draggable: true });
+                tileEl.setAttribute('data-slot-idx', i);
                 if (this.selectedSlotIndex === i) {
                     tileEl.classList.add('selected');
                 }
@@ -103,26 +104,33 @@ class OkeyUI {
         }
     }
 
-    // Masadaki ortak alanları (Deste, Gösterge, Atıklar, Açılan Perler) çiz
     renderTable(engine) {
         // 1. Deste Sayısı
-        document.getElementById('deckCount').textContent = `${engine.deck.length} Taş`;
+        const deckCountEl = document.getElementById('deckCount');
+        if (deckCountEl) {
+            deckCountEl.textContent = `${engine.deck.length} Taş`;
+        }
         const drawDeck = document.getElementById('drawDeck');
-        if (engine.turn === 0 && engine.turnPhase === 'draw') {
-            drawDeck.classList.remove('disabled');
-        } else {
-            drawDeck.classList.add('disabled');
+        if (drawDeck) {
+            if (!engine.gameOver && engine.turn === 0 && engine.turnPhase === 'draw' && engine.deck.length > 0) {
+                drawDeck.classList.remove('disabled');
+            } else {
+                drawDeck.classList.add('disabled');
+            }
         }
 
         // 2. Gösterge Taşı
         const indicatorSlot = document.getElementById('indicatorSlot');
-        indicatorSlot.innerHTML = '';
-        if (engine.indicator) {
-            const indEl = this.createTileElement(engine.indicator);
-            indicatorSlot.appendChild(indEl);
+        if (indicatorSlot) {
+            indicatorSlot.innerHTML = '';
+            if (engine.indicator) {
+                const indEl = this.createTileElement(engine.indicator);
+                indicatorSlot.appendChild(indEl);
+            }
         }
 
         // 3. Atık Taşlar
+        const canDrawWest = engine.canDrawFromDiscard(0).allowed;
         for (let p = 0; p < 4; p++) {
             const box = document.getElementById(`discard-${p}`);
             if (!box) continue;
@@ -137,18 +145,17 @@ class OkeyUI {
                 box.appendChild(tileEl);
             }
 
-            // Solumuzdaki oyuncudan (Batı: 3) taş çekebilir miyiz?
-            if (p === 3 && engine.turn === 0 && engine.turnPhase === 'draw' && pile.length > 0) {
+            if (p === 3 && canDrawWest) {
                 box.classList.add('can-draw');
             }
         }
 
-        // 4. Oyuncu Rozetleri ve 101 Durumları
+        // 4. Oyuncu Rozetleri ve Skorları
         for (let p = 1; p <= 3; p++) {
             const badge = document.getElementById(`badge-${p}`);
             if (!badge) continue;
 
-            if (engine.turn === p) {
+            if (!engine.gameOver && engine.turn === p) {
                 badge.classList.add('active-turn');
             } else {
                 badge.classList.remove('active-turn');
@@ -156,17 +163,37 @@ class OkeyUI {
 
             const scoreEl = document.getElementById(`score-${p}`);
             if (scoreEl) {
+                const tileCount = engine.players[p].tiles.length;
                 if (engine.gameMode === '101') {
-                    const statusText = engine.players[p].hasOpened ? ' (Açtı ✅)' : ' (Açmadı)';
-                    scoreEl.textContent = `Ceza: ${engine.scores[p]}${statusText}`;
+                    const statusText = engine.players[p].hasOpened ? ' ✅' : '';
+                    scoreEl.textContent = `Ceza: ${engine.scores[p]} · ${tileCount} Taş${statusText}`;
                 } else {
-                    scoreEl.textContent = `Kalan: ${engine.scores[p]}`;
+                    scoreEl.textContent = `Puan: ${engine.scores[p]} · ${tileCount} Taş`;
                 }
+            }
+        }
+
+        // Kendi puan rozeti
+        const selfScoreEl = document.getElementById('playerSelfScore');
+        if (selfScoreEl) {
+            if (engine.gameMode === '101') {
+                selfScoreEl.textContent = `Cezanız: ${engine.scores[0]}`;
+            } else {
+                selfScoreEl.textContent = `Puanınız: ${engine.scores[0]}`;
             }
         }
 
         // 5. 101 Masaya Açılan Perler Bölgesi
         const openedArea = document.getElementById('openedMeldsContainer');
+        const selectedTile = this.selectedSlotIndex !== null ? this.istakaSlots[this.selectedSlotIndex] : null;
+        const canInteractiveLayoff = engine.gameMode === '101' &&
+            engine.players[0].hasOpened &&
+            !engine.gameOver &&
+            engine.turn === 0 &&
+            engine.turnPhase === 'discard' &&
+            engine.players[0].tiles.length > 1 &&
+            selectedTile !== null;
+
         if (openedArea) {
             if (engine.gameMode === '101') {
                 openedArea.style.display = 'flex';
@@ -175,11 +202,20 @@ class OkeyUI {
                 if (engine.tableOpenedMelds.length === 0) {
                     openedArea.innerHTML = '<span class="empty-melds-label">Masaya henüz el açılmadı. (En az 101 puan veya 5 çift gerekir)</span>';
                 } else {
-                    for (const entry of engine.tableOpenedMelds) {
-                        for (const meld of entry.melds) {
+                    engine.tableOpenedMelds.forEach((entry, entryIdx) => {
+                        entry.melds.forEach((meld, meldIdx) => {
                             const meldGroupEl = document.createElement('div');
                             meldGroupEl.className = 'table-meld-group';
                             meldGroupEl.setAttribute('data-owner', entry.playerName);
+                            meldGroupEl.setAttribute('data-entry-idx', entryIdx);
+                            meldGroupEl.setAttribute('data-meld-idx', meldIdx);
+
+                            if (canInteractiveLayoff && engine.canAddTileToMeld(selectedTile, meld).valid) {
+                                meldGroupEl.classList.add('can-layoff');
+                                meldGroupEl.title = `${entry.playerName} perine seçili taşı işlemek için tıklayın`;
+                            } else {
+                                meldGroupEl.title = `${entry.playerName}`;
+                            }
 
                             for (const t of meld.tiles) {
                                 const miniTile = this.createTileElement(t);
@@ -187,19 +223,37 @@ class OkeyUI {
                                 meldGroupEl.appendChild(miniTile);
                             }
                             openedArea.appendChild(meldGroupEl);
-                        }
-                    }
+                        });
+                    });
                 }
             } else {
                 openedArea.style.display = 'none';
             }
         }
 
-        // 6. 101 Puan Takipçisi ve El Açma Düğmesi
+        // 6. BİTİR düğmesi ve 101 Takipçisi
+        this.updateFinishHint(engine);
         this.update101Tracker(engine);
     }
 
-    // 101 Canlı Puan Göstergesi
+    updateFinishHint(engine) {
+        const btnFinish = document.getElementById('btnFinish');
+        if (!btnFinish) return;
+
+        let readyToWin = false;
+        if (!engine.gameOver && engine.turn === 0 && engine.turnPhase === 'discard') {
+            if (engine.gameMode === '101') {
+                readyToWin = engine.players[0].hasOpened && engine.players[0].tiles.length === 1;
+            } else {
+                const hand = this.getCurrentHandFromSlots();
+                readyToWin = engine.findWinningDiscardCandidate(hand, this.istakaSlots) !== null;
+            }
+        }
+
+        btnFinish.classList.toggle('finish-ready', readyToWin);
+    }
+
+    // 101 Canlı Puan Göstergesi ve El Açma / Taş İşleme Düğmesi
     update101Tracker(engine) {
         const tracker = document.getElementById('tracker101');
         const btnOpen = document.getElementById('btnOpen101');
@@ -211,14 +265,31 @@ class OkeyUI {
             btnOpen.style.display = 'inline-flex';
 
             const hand = this.getCurrentHandFromSlots();
-            const evalRes = engine.evaluate101Hand(hand);
+            const human = engine.players[0];
 
-            if (engine.players[0].hasOpened) {
-                tracker.innerHTML = `✅ Elinizi Açtınız (${engine.players[0].openedType === 'runs' ? 'Seri' : 'Çift'})`;
+            if (human.hasOpened) {
+                const hasMoreMelds = human.tiles.length > 2 && (
+                    engine.findBestNonOverlappingMelds(human.tiles, 'run').melds.length > 0 ||
+                    (human.openedType === 'pairs' && engine.findPairs(human.tiles).pairs.length > 0)
+                );
+                const hasLayOff = human.tiles.length > 1 && human.tiles.some(t =>
+                    engine.tableOpenedMelds.some(e => e.melds.some(m => engine.canAddTileToMeld(t, m).valid))
+                );
+
+                tracker.innerHTML = `✅ El Açıldı (${human.openedType === 'runs' ? 'Seri' : 'Çift'}) · Kalan: <strong>${human.tiles.length}</strong>`;
                 tracker.className = 'tracker-101 opened';
-                btnOpen.disabled = true;
-                btnOpen.textContent = 'El Açıldı';
+
+                if (!engine.gameOver && engine.turn === 0 && engine.turnPhase === 'discard' && (hasMoreMelds || hasLayOff)) {
+                    btnOpen.disabled = false;
+                    btnOpen.innerHTML = '<span>➕</span> Per / Taş İşle';
+                } else {
+                    btnOpen.disabled = true;
+                    btnOpen.innerHTML = '<span>✅</span> El Açıldı';
+                }
             } else {
+                btnOpen.innerHTML = '<span>📖</span> El Aç (101)';
+                const evalRes = engine.evaluate101Hand(hand);
+
                 if (evalRes.canOpenRuns) {
                     tracker.innerHTML = `Per Toplamı: <strong>${evalRes.totalScore}</strong> / 101 ✅ (Açabilirsiniz!)`;
                     tracker.className = 'tracker-101 ready';
@@ -239,18 +310,16 @@ class OkeyUI {
         }
     }
 
-    // Durum bildirimini güncelle
     setStatus(text) {
-        document.getElementById('statusMessage').textContent = text;
+        const el = document.getElementById('statusMessage');
+        if (el) el.textContent = text;
     }
 
-    // Seçimi temizle
     clearSelection() {
         this.selectedSlotIndex = null;
         document.querySelectorAll('.okey-tile.selected').forEach(el => el.classList.remove('selected'));
     }
 
-    // Istakadaki taşların listesini al
     getCurrentHandFromSlots() {
         return this.istakaSlots.filter(t => t !== null);
     }
