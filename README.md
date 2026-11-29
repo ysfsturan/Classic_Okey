@@ -1,5 +1,6 @@
 # 🀄 Classic Okey (Klasik Türk Okeyi)
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Play_Now-2ea44f?style=flat)](https://ysfsturan.github.io/Classic_Okey/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
 [![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
@@ -61,7 +62,7 @@ Then visit `http://localhost:8080` in your browser.
 ## 📁 Project Structure
 
 ```
-classic-okey/
+Classic_Okey/
 ├── index.html        # Table layout, seats & Istaka DOM
 ├── style.css         # Green felt, 3D tiles & animations
 ├── js/
