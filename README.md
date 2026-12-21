@@ -35,6 +35,7 @@
 
 ### 📸 Preview
 - **Play Online:** **[https://ysfsturan.github.io/Classic_Okey/](https://ysfsturan.github.io/Classic_Okey/)**
+- **Turkish Community Version (oyunati.com):** **[https://oyunati.com/oyun/okey/](https://oyunati.com/oyun/okey/)** — adapted for mobile/narrow screens with touch controls
 
 ### 🚀 Quick Start
 Play directly via **[Live Demo](https://ysfsturan.github.io/Classic_Okey/)**, double-click [`index.html`](index.html), or serve locally:
@@ -61,6 +62,7 @@ Then visit `http://localhost:8080` in your browser.
 
 ### 📸 Önizleme
 - **Canlı Oyna:** **[https://ysfsturan.github.io/Classic_Okey/](https://ysfsturan.github.io/Classic_Okey/)**
+- **Türkçe Oynanabilir Sürüm (oyunati.com):** **[https://oyunati.com/oyun/okey/](https://oyunati.com/oyun/okey/)** — dar ekran/mobil ve dokunmatik kontrollere uyarlanmış sürüm
 
 ### 🚀 Kurulum ve Hızlı Başlangıç
 Doğrudan **[Canlı Demo](https://ysfsturan.github.io/Classic_Okey/)** üzerinden oynayabilir, [`index.html`](index.html) dosyasını tarayıcıda açabilir veya yerelde başlatabilirsiniz:
